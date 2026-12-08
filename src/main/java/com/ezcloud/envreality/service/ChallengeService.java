@@ -5,11 +5,12 @@ import com.ezcloud.envreality.data.ChallengeContribution;
 import com.ezcloud.envreality.data.EcosystemMetrics;
 import com.ezcloud.envreality.data.RealityDatabase;
 import com.ezcloud.envreality.data.ServerChallenge;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -20,6 +21,8 @@ public final class ChallengeService {
     private final RegionService regions;
     private final Map<String, ChallengeDefinition> definitions = new LinkedHashMap<>();
     private final Map<UUID, ChallengeContribution> contributions = new HashMap<>();
+    private final Map<UUID, String> participants = new HashMap<>();
+    private final Map<UUID, List<String>> pendingRewards;
     private final Map<String, Boolean> challengeRegions = new HashMap<>();
     private ServerChallenge active;
     private ChallengeDefinition activeDefinition;
@@ -29,6 +32,7 @@ public final class ChallengeService {
         this.plugin = plugin;
         this.database = database;
         this.regions = regions;
+        pendingRewards = database.loadUnclaimedChallengeRewards();
         reloadDefinitions();
         active = database.loadLatestChallenge();
         if (active != null) {
@@ -37,6 +41,7 @@ public final class ChallengeService {
             for (ChallengeContribution contribution : database.loadChallengeContributions(active.runId())) {
                 contributions.put(contribution.playerId(), contribution);
             }
+            participants.putAll(database.loadChallengeParticipants(active.runId()));
             challengeRegions.putAll(database.loadChallengeRegions(active.runId()));
             if (active.status() != ServerChallenge.Status.ACTIVE) {
                 nextStartAt = System.currentTimeMillis() + autoStartDelayMillis();
@@ -112,6 +117,67 @@ public final class ChallengeService {
         return active;
     }
 
+    public boolean isParticipant(Player player) {
+        return participants.containsKey(player.getUniqueId());
+    }
+
+    public void accept(Player player) {
+        if (!isActive() || activeDefinition == null) {
+            player.sendMessage(plugin.prefixedMessage("&cThere is no active challenge to accept."));
+            return;
+        }
+
+        UUID playerId = player.getUniqueId();
+        String regionKey = regions.key(player.getLocation());
+        if (participants.containsKey(playerId)) {
+            player.sendMessage(plugin.prefixedMessage("&eYou have already accepted this challenge."));
+            showAcceptedLocation(player);
+            return;
+        }
+        if (activeDefinition.type() == ChallengeType.REGIONS_RESTORED
+                && (!belowTarget(regions.ecosystemForKey(regionKey), activeDefinition.regionHealthTarget())
+                || challengeRegions.getOrDefault(regionKey, false))) {
+            player.sendMessage(plugin.prefixedMessage(
+                    "&cThis region does not need restoration for the active challenge. Accept from a region below the health target."));
+            return;
+        }
+
+        participants.put(playerId, regionKey);
+        database.saveChallengeParticipant(active.runId(), playerId, regionKey);
+        player.sendMessage(plugin.prefixedMessage("&aChallenge accepted: &f" + activeDefinition.name()));
+        showAcceptedLocation(player);
+    }
+
+    public void showAcceptedLocation(Player player) {
+        if (!isActive()) return;
+        String regionKey = participants.get(player.getUniqueId());
+        if (regionKey == null) return;
+
+        String location = destination(regionKey);
+        String guidance = activeDefinition != null
+                && activeDefinition.type() == ChallengeType.REGIONS_RESTORED
+                ? " &7(start here; restoration can continue in other regions)."
+                : " &7(complete the objective within this region).";
+        player.sendMessage(plugin.message("&7Challenge destination: &f" + location + guidance));
+        player.sendActionBar(plugin.message("&eChallenge destination: &f" + location));
+    }
+
+    public void deliverPendingRewards(Player player) {
+        if (plugin.getConfig().getBoolean("challenges.completion-rewards-enabled", true)) {
+            UUID playerId = player.getUniqueId();
+            List<String> runIds = pendingRewards.get(playerId);
+            if (runIds != null) {
+                for (String runId : new ArrayList<>(runIds)) {
+                    issueCompletionReward(player);
+                    database.markChallengeRewardClaimed(runId, playerId);
+                    runIds.remove(runId);
+                }
+                if (runIds.isEmpty()) pendingRewards.remove(playerId);
+            }
+        }
+        showAcceptedLocation(player);
+    }
+
     public List<ChallengeContribution> topContributions() {
         List<ChallengeContribution> result = new ArrayList<>(contributions.values());
         result.sort((left, right) -> Integer.compare(right.contribution(), left.contribution()));
@@ -153,6 +219,7 @@ public final class ChallengeService {
                 definition.rewardCommand(), ServerChallenge.Status.ACTIVE);
         activeDefinition = definition;
         contributions.clear();
+        participants.clear();
         challengeRegions.clear();
         database.saveChallenge(active);
         broadcast("messages.challenge-started",
@@ -160,7 +227,7 @@ public final class ChallengeService {
     }
 
     public void recordSapling(Player player, Location location, EcosystemMetrics before, EcosystemMetrics after) {
-        if (!isActive() || activeDefinition == null) return;
+        if (!isActive() || activeDefinition == null || !isParticipatingAt(player, location)) return;
         String regionKey = regions.key(location);
         switch (activeDefinition.type()) {
             case SAPLINGS -> addProgress(player, 1);
@@ -171,7 +238,7 @@ public final class ChallengeService {
 
     public void recordWildlifeBirth(Player player, Location location, EcosystemMetrics before,
                                     EcosystemMetrics after) {
-        if (!isActive() || activeDefinition == null) return;
+        if (!isActive() || activeDefinition == null || !isParticipatingAt(player, location)) return;
         String regionKey = regions.key(location);
         switch (activeDefinition.type()) {
             case SAPLINGS -> { }
@@ -208,6 +275,13 @@ public final class ChallengeService {
         return metrics.treeHealth() < target || metrics.wildlifeHealth() < target;
     }
 
+    private boolean isParticipatingAt(Player player, Location location) {
+        String acceptedRegion = participants.get(player.getUniqueId());
+        return acceptedRegion != null && (activeDefinition != null
+                && activeDefinition.type() == ChallengeType.REGIONS_RESTORED
+                || acceptedRegion.equals(regions.key(location)));
+    }
+
     private void addProgress(Player player, int amount) {
         if (!isActive()) return;
         updateContribution(player, amount);
@@ -236,16 +310,62 @@ public final class ChallengeService {
     private void complete(Player player) {
         broadcast("messages.challenge-completed",
                 "&aCommunity challenge complete! {player} helped achieve: {goal}.", player.getName());
+        for (ChallengeContribution contribution : contributions.values()) {
+            if (contribution.contribution() <= 0 || !participants.containsKey(contribution.playerId())) continue;
+            pendingRewards.computeIfAbsent(contribution.playerId(), ignored -> new ArrayList<>()).add(active.runId());
+            Player recipient = Bukkit.getPlayer(contribution.playerId());
+            if (recipient != null) deliverPendingRewards(recipient);
+        }
         if (activeDefinition != null && plugin.getConfig().getBoolean("challenges.rewards-enabled", false)
                 && !activeDefinition.rewardCommand().isEmpty()) {
             String command = activeDefinition.rewardCommand().replace("{player}", player.getName())
                     .replace("{challenge}", activeDefinition.id());
             if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
                 plugin.getLogger().warning("Reward command for challenge '" + activeDefinition.id() + "' was not handled.");
-                player.sendMessage(plugin.prefix() + plugin.color("&eThe challenge reward could not be issued. Contact an administrator."));
+                player.sendMessage(plugin.prefixedMessage("&eThe challenge reward could not be issued. Contact an administrator."));
             }
         }
         nextStartAt = System.currentTimeMillis() + autoStartDelayMillis();
+    }
+
+    private void issueCompletionReward(Player player) {
+        List<Material> materials = new ArrayList<>();
+        for (String configured : plugin.getConfig().getStringList("challenges.completion-reward-items")) {
+            Material material = Material.matchMaterial(configured);
+            if (material == null || !material.isItem() || material.isAir()) {
+                plugin.getLogger().warning("Ignoring invalid challenge reward item '" + configured + "'.");
+                continue;
+            }
+            materials.add(material);
+        }
+        if (!materials.isEmpty()) {
+            Material material = materials.get(ThreadLocalRandom.current().nextInt(materials.size()));
+            Map<Integer, ItemStack> leftovers = player.getInventory().addItem(
+                    new ItemStack(material, material.getMaxStackSize()));
+            leftovers.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+        } else {
+            plugin.getLogger().warning("No valid items are configured for challenge completion rewards.");
+        }
+
+        int experience = Math.max(0, plugin.getConfig().getInt("challenges.completion-reward-xp", 25));
+        if (experience > 0) player.giveExp(experience);
+        player.sendMessage(plugin.prefixedMessage("&aChallenge reward: &f"
+                + (materials.isEmpty() ? "XP only" : "one random stack") + " &7and &f" + experience + " XP."));
+    }
+
+    private String destination(String regionKey) {
+        String[] parts = regionKey.split("\\|", -1);
+        if (parts.length != 3) return regionKey.replace('|', ' ');
+        try {
+            long regionX = Long.parseLong(parts[1]);
+            long regionZ = Long.parseLong(parts[2]);
+            long regionSize = Math.max(1L, plugin.getConfig().getLong("region-size", 8L));
+            long x = (regionX * regionSize + regionSize / 2L) * 16L;
+            long z = (regionZ * regionSize + regionSize / 2L) * 16L;
+            return parts[0] + " (" + x + ", " + z + ")";
+        } catch (NumberFormatException e) {
+            return regionKey.replace('|', ' ');
+        }
     }
 
     private boolean isActive() {
@@ -279,8 +399,7 @@ public final class ChallengeService {
                 .replace("{name}", name)
                 .replace("{goal}", goal)
                 .replace("{player}", playerName);
-        Bukkit.getServer().broadcast(LegacyComponentSerializer.legacySection()
-                .deserialize(plugin.prefix() + plugin.color(message)));
+        Bukkit.getServer().broadcast(plugin.prefixedMessage(message));
     }
 
     public enum ChallengeType {

@@ -8,6 +8,7 @@ import com.ezcloud.envreality.service.RegionService;
 import com.ezcloud.envreality.service.MissionService;
 import com.ezcloud.envreality.service.RegionalReputationService;
 import com.ezcloud.envreality.service.ChallengeService;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -61,4 +62,8 @@ public final class EnvRealityPlugin extends JavaPlugin {
 
     public String color(String text) { return LEGACY_COLORS.serialize(LEGACY_COLORS.deserialize(text)); }
     public String prefix() { return color(getConfig().getString("messages.prefix", "&8[&aEnv Reality&8] ")); }
+    public Component message(String text) { return LEGACY_COLORS.deserialize(text); }
+    public Component prefixedMessage(String text) {
+        return message(getConfig().getString("messages.prefix", "&8[&aEnv Reality&8] ") + text);
+    }
 }

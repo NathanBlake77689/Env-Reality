@@ -184,7 +184,7 @@ public final class MissionService {
     public void accept(Player player, String missionId) {
         MissionDefinition definition = definitions.get(missionId);
         if (definition == null) {
-            player.sendMessage(plugin.prefix() + plugin.color("&cThat mission is not available."));
+            player.sendMessage(plugin.prefixedMessage("&cThat mission is not available."));
             return;
         }
 
@@ -193,24 +193,24 @@ public final class MissionService {
                 ? definition.regionKey() : playerRegionKey;
         int currentReputation = reputation.score(player, reputationRegionKey);
         if (currentReputation < definition.minimumReputation()) {
-            player.sendMessage(plugin.prefix() + plugin.color("&cThis mission requires regional reputation "
+            player.sendMessage(plugin.prefixedMessage("&cThis mission requires regional reputation "
                     + definition.minimumReputation() + "; your current standing is " + currentReputation + "."));
             return;
         }
 
         MissionProgress existing = getProgress(player.getUniqueId(), missionId);
         if (existing != null && existing.active()) {
-            player.sendMessage(plugin.prefix() + plugin.color("&eYou already have that mission active."));
+            player.sendMessage(plugin.prefixedMessage("&eYou already have that mission active."));
             return;
         }
         int completionLimit = Math.max(0, plugin.getConfig().getInt("missions.max-completions-per-player", 1));
         if (existing != null && completionLimit > 0 && existing.completions() >= completionLimit) {
-            player.sendMessage(plugin.prefix() + plugin.color("&cYou have reached the completion limit for that mission."));
+            player.sendMessage(plugin.prefixedMessage("&cYou have reached the completion limit for that mission."));
             return;
         }
         int activeLimit = Math.max(0, plugin.getConfig().getInt("missions.max-active-per-player", 3));
         if (activeMissions(player.getUniqueId()).size() >= activeLimit) {
-            player.sendMessage(plugin.prefix() + plugin.color("&cYou have reached the active mission limit."));
+            player.sendMessage(plugin.prefixedMessage("&cYou have reached the active mission limit."));
             return;
         }
 
@@ -223,12 +223,12 @@ public final class MissionService {
         if (definition.scope() != MissionScope.BIOME) {
             EcosystemMetrics metrics = regions.ecosystemForKey(scopeValue);
             if (definition.requireStressed() && metrics.condition() == EcosystemMetrics.Condition.HEALTHY) {
-                player.sendMessage(plugin.prefix() + plugin.color("&cThis mission requires a stressed or recovering region."));
+                player.sendMessage(plugin.prefixedMessage("&cThis mission requires a stressed or recovering region."));
                 return;
             }
             baselineTreeHealth = metrics.treeHealth();
             if (definition.type() == MissionType.TREE_HEALTH && baselineTreeHealth >= definition.target()) {
-                player.sendMessage(plugin.prefix() + plugin.color("&cThis region already meets the tree-health goal."));
+                player.sendMessage(plugin.prefixedMessage("&cThis region already meets the tree-health goal."));
                 return;
             }
         }
@@ -244,20 +244,20 @@ public final class MissionService {
                 baselineTreeHealth,
                 System.currentTimeMillis());
         save(accepted);
-        player.sendMessage(plugin.prefix() + plugin.color("&aMission accepted: &f" + definition.name()));
+        player.sendMessage(plugin.prefixedMessage("&aMission accepted: &f" + definition.name()));
     }
 
     public void abandon(Player player, String missionId) {
         MissionProgress current = getProgress(player.getUniqueId(), missionId);
         if (current == null || !current.active()) {
-            player.sendMessage(plugin.prefix() + plugin.color("&cYou do not have that mission active."));
+            player.sendMessage(plugin.prefixedMessage("&cYou do not have that mission active."));
             return;
         }
         MissionProgress abandoned = new MissionProgress(
                 current.playerId(), current.missionId(), current.progress(), current.restorationActions(), false,
                 current.completions(), current.scopeValue(), current.baselineTreeHealth(), current.startedAt());
         save(abandoned);
-        player.sendMessage(plugin.prefix() + plugin.color("&eMission abandoned: &f" + missionId));
+        player.sendMessage(plugin.prefixedMessage("&eMission abandoned: &f" + missionId));
     }
 
     public void recordAction(Player player, Location location, RegionService.Activity activity, Biome biome) {
@@ -317,7 +317,7 @@ public final class MissionService {
         save(completed);
         reputation.rewardRestoration(player.getUniqueId(), reputationRegionKey,
                 "reputation.restoration.mission-completed");
-        player.sendMessage(plugin.prefix() + plugin.color("&aMission complete: &f" + definition.name()));
+        player.sendMessage(plugin.prefixedMessage("&aMission complete: &f" + definition.name()));
 
         if (plugin.getConfig().getBoolean("missions.rewards-enabled", false)
                 && !definition.rewardCommand().isEmpty()) {
@@ -326,7 +326,7 @@ public final class MissionService {
                     .replace("{mission}", definition.id());
             if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
                 plugin.getLogger().warning("Reward command for mission '" + definition.id() + "' was not handled.");
-                player.sendMessage(plugin.prefix() + plugin.color("&eThe mission reward could not be issued. Contact an administrator."));
+                player.sendMessage(plugin.prefixedMessage("&eThe mission reward could not be issued. Contact an administrator."));
             }
         }
     }

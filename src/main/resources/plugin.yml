@@ -8,7 +8,7 @@ website: https://modrinth.com
 commands:
   envreality:
     description: Env Reality commands
-    usage: /envreality <help|inspect|top|missions|mission|reputation|challenge|reload>
+    usage: /envreality <help|inspect|top|missions|mission|reputation|challenge [accept|top|start <id>]|reload>
     aliases: [envr]
 permissions:
   envreality.use:

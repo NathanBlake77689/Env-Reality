@@ -84,10 +84,17 @@ challenges:
   auto-start: true
   auto-start-delay-seconds: 30
   rewards-enabled: false
+  completion-rewards-enabled: true
+  completion-reward-xp: 25
+  completion-reward-items:
+    - OAK_SAPLING
+    - BONE_MEAL
+    - BREAD
+    - EMERALD
   definitions:
     community-replant:
       name: "Community Reforestation"
-      description: "Plant saplings across the world to restore its forests."
+      description: "Plant saplings in your selected region to help restore forests."
       type: saplings
       goal: 100
       duration-hours: 168
@@ -102,7 +109,7 @@ challenges:
       reward-command: ""
     wildlife-nursery:
       name: "Wildlife Nursery"
-      description: "Help wildlife recover by breeding animals."
+      description: "Help wildlife recover by breeding animals in your selected region."
       type: wildlife-breeding
       goal: 25
       duration-hours: 168

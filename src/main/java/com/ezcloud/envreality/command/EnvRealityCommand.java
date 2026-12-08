@@ -33,61 +33,61 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
         String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "help" -> {
-                sender.sendMessage(plugin.prefix() + plugin.color("&aEnv Reality &7- Your world remembers everything."));
-                sender.sendMessage(plugin.color("&e/envreality inspect &7- Inspect your current region"));
-                sender.sendMessage(plugin.color("&e/envreality top &7- Show most active regions"));
-                sender.sendMessage(plugin.color("&e/envreality missions &7- List restoration missions"));
-                sender.sendMessage(plugin.color("&e/envreality mission &7- View, accept, or abandon missions"));
-                sender.sendMessage(plugin.color("&e/envreality reputation &7- View your standing in this region"));
-                sender.sendMessage(plugin.color("&e/envreality challenge &7- View the server restoration challenge"));
-                sender.sendMessage(plugin.color("&e/envreality reload &7- Reload configuration"));
+                sendPrefixed(sender, "&aEnv Reality &7- Your world remembers everything.");
+                send(sender, "&e/envreality inspect &7- Inspect your current region");
+                send(sender, "&e/envreality top &7- Show most active regions");
+                send(sender, "&e/envreality missions &7- List restoration missions");
+                send(sender, "&e/envreality mission &7- View, accept, or abandon missions");
+                send(sender, "&e/envreality reputation &7- View your standing in this region");
+                send(sender, "&e/envreality challenge &7- View or accept the server restoration challenge");
+                send(sender, "&e/envreality reload &7- Reload configuration");
             }
             case "inspect" -> {
-                if (!(sender instanceof Player player)) { sender.sendMessage("This command requires a player."); break; }
+                if (!(sender instanceof Player player)) { send(sender, "This command requires a player."); break; }
                 RegionStats s = regions.get(player.getLocation());
-                sender.sendMessage(plugin.prefix() + plugin.color("&aRegion activity &7(" + player.getWorld().getName() + ")"));
-                sender.sendMessage(plugin.color("&7Blocks broken: &f" + s.blocksBroken));
-                sender.sendMessage(plugin.color("&7Blocks placed: &f" + s.blocksPlaced));
-                sender.sendMessage(plugin.color("&7Entities defeated: &f" + s.entitiesKilled));
-                sender.sendMessage(plugin.color("&7Crops harvested: &f" + s.cropsHarvested));
+                sendPrefixed(sender, "&aRegion activity &7(" + player.getWorld().getName() + ")");
+                send(sender, "&7Blocks broken: &f" + s.blocksBroken);
+                send(sender, "&7Blocks placed: &f" + s.blocksPlaced);
+                send(sender, "&7Entities defeated: &f" + s.entitiesKilled);
+                send(sender, "&7Crops harvested: &f" + s.cropsHarvested);
                 EcosystemMetrics ecology = regions.ecosystem(player.getLocation());
-                sender.sendMessage(plugin.color("&aEcosystem condition: &f" + ecology.condition().displayName()));
-                sender.sendMessage(plugin.color("&7Tree health: &f" + ecology.treeHealth() + "%"));
-                sender.sendMessage(plugin.color("&7Wildlife health: &f" + ecology.wildlifeHealth() + "%"));
-                sender.sendMessage(plugin.color("&7Logs cut / saplings planted: &f" + s.treesCut + " / " + s.saplingsPlanted));
-                sender.sendMessage(plugin.color("&7Animals hunted: &f" + s.wildlifeKilled));
+                send(sender, "&aEcosystem condition: &f" + ecology.condition().displayName());
+                send(sender, "&7Tree health: &f" + ecology.treeHealth() + "%");
+                send(sender, "&7Wildlife health: &f" + ecology.wildlifeHealth() + "%");
+                send(sender, "&7Logs cut / saplings planted: &f" + s.treesCut + " / " + s.saplingsPlanted);
+                send(sender, "&7Animals hunted: &f" + s.wildlifeKilled);
             }
             case "top" -> {
                 List<Map.Entry<String, RegionStats>> list = new ArrayList<>(regions.snapshot().entrySet());
                 list.sort((a,b) -> Long.compare(b.getValue().total(), a.getValue().total()));
-                sender.sendMessage(plugin.prefix() + plugin.color("&aMost active regions:"));
+                sendPrefixed(sender, "&aMost active regions:");
                 for (int i = 0; i < Math.min(10, list.size()); i++) {
                     var entry = list.get(i);
-                    sender.sendMessage(plugin.color("&7" + entry.getKey().replace('|', ' ') + " &8- &f" + entry.getValue().total() + " actions"));
+                    send(sender, "&7" + entry.getKey().replace('|', ' ') + " &8- &f" + entry.getValue().total() + " actions");
                 }
-                if (list.isEmpty()) sender.sendMessage(plugin.color("&7No activity recorded yet."));
+                if (list.isEmpty()) send(sender, "&7No activity recorded yet.");
             }
             case "reload" -> {
-                if (!sender.hasPermission("envreality.admin")) { sender.sendMessage(plugin.color("&cNo permission.")); break; }
+                if (!sender.hasPermission("envreality.admin")) { send(sender, "&cNo permission."); break; }
                 plugin.reloadConfig();
                 missions.reloadDefinitions();
                 challenges.reloadDefinitions();
-                sender.sendMessage(plugin.prefix() + plugin.color("&aConfiguration reloaded."));
+                sendPrefixed(sender, "&aConfiguration reloaded.");
             }
             case "missions" -> {
-                if (!(sender instanceof Player player)) { sender.sendMessage("This command requires a player."); break; }
+                if (!(sender instanceof Player player)) { send(sender, "This command requires a player."); break; }
                 showAvailableMissions(player);
             }
             case "mission" -> {
-                if (!(sender instanceof Player player)) { sender.sendMessage("This command requires a player."); break; }
+                if (!(sender instanceof Player player)) { send(sender, "This command requires a player."); break; }
                 handleMissionCommand(player, args);
             }
             case "reputation" -> {
-                if (!(sender instanceof Player player)) { sender.sendMessage("This command requires a player."); break; }
+                if (!(sender instanceof Player player)) { send(sender, "This command requires a player."); break; }
                 showReputation(player);
             }
             case "challenge" -> handleChallengeCommand(sender, args);
-            default -> sender.sendMessage(plugin.prefix() + plugin.color("&cUnknown command. Use /envreality help"));
+            default -> sendPrefixed(sender, "&cUnknown command. Use /envreality help");
         }
         return true;
     }
@@ -142,51 +142,60 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
             showChallengeTop(sender);
             return;
         }
+        if (args.length == 2 && args[1].equalsIgnoreCase("accept")) {
+            if (sender instanceof Player player) challenges.accept(player);
+            else send(sender, "This command requires a player.");
+            return;
+        }
         if (args.length == 3 && args[1].equalsIgnoreCase("start")) {
             if (!sender.hasPermission("envreality.admin")) {
-                sender.sendMessage(plugin.color("&cNo permission."));
+                send(sender, "&cNo permission.");
             } else if (challenges.start(args[2])) {
-                sender.sendMessage(plugin.prefix() + plugin.color("&aStarted challenge: &f" + args[2]));
+                sendPrefixed(sender, "&aStarted challenge: &f" + args[2]);
             } else {
-                sender.sendMessage(plugin.prefix() + plugin.color("&cChallenge could not start. Check its ID and ensure no challenge is active."));
+                sendPrefixed(sender, "&cChallenge could not start. Check its ID and ensure no challenge is active.");
             }
             return;
         }
-        sender.sendMessage(plugin.color("&eUsage: /envreality challenge [top|start <id>]"));
+        send(sender, "&eUsage: /envreality challenge [accept|top|start <id>]");
     }
 
     private void showChallenge(CommandSender sender) {
         ServerChallenge challenge = challenges.active();
         if (challenge == null) {
-            sender.sendMessage(plugin.prefix() + plugin.color("&7There is no active restoration challenge."));
+            sendPrefixed(sender, "&7There is no active restoration challenge.");
             return;
         }
         ChallengeService.ChallengeDefinition definition = challenges.activeDefinition();
         String title = definition == null ? challenge.definitionId() : definition.name();
         String description = definition == null ? challenge.type() : definition.description();
         String goal = definition == null ? challenge.goal() + " " + challenge.type() : definition.objective();
-        sender.sendMessage(plugin.prefix() + plugin.color("&aServer restoration challenge: &f" + title));
-        sender.sendMessage(plugin.color("&7" + description));
-        sender.sendMessage(plugin.color("&7Goal: &f" + goal));
-        sender.sendMessage(plugin.color("&7Progress: &f" + challenge.progress() + "/" + challenge.goal()));
-        sender.sendMessage(plugin.color("&7Status: &f" + challenge.status().name().toLowerCase(Locale.ROOT)));
+        sendPrefixed(sender, "&aServer restoration challenge: &f" + title);
+        send(sender, "&7" + description);
+        send(sender, "&7Goal: &f" + goal);
+        send(sender, "&7Progress: &f" + challenge.progress() + "/" + challenge.goal());
+        send(sender, "&7Status: &f" + challenge.status().name().toLowerCase(Locale.ROOT));
         if (challenge.status() == ServerChallenge.Status.ACTIVE) {
             long remainingSeconds = Math.max(0L, (challenge.endsAt() - System.currentTimeMillis()) / 1000L);
-            sender.sendMessage(plugin.color("&7Time remaining: &f" + formatDuration(remainingSeconds)));
+            send(sender, "&7Time remaining: &f" + formatDuration(remainingSeconds));
+            if (sender instanceof Player player) challenges.showAcceptedLocation(player);
+            if (sender instanceof Player player && !challenges.isParticipant(player)) {
+                send(sender, "&7Accept with &f/envreality challenge accept");
+            }
         }
-        sender.sendMessage(plugin.color("&7Use &f/envreality challenge top &7to see contributors."));
+        send(sender, "&7Use &f/envreality challenge top &7to see contributors.");
     }
 
     private void showChallengeTop(CommandSender sender) {
         ServerChallenge challenge = challenges.active();
         if (challenge == null) {
-            sender.sendMessage(plugin.prefix() + plugin.color("&7No challenge contributions are available."));
+            sendPrefixed(sender, "&7No challenge contributions are available.");
             return;
         }
         List<ChallengeContribution> leaders = challenges.topContributions();
-        sender.sendMessage(plugin.prefix() + plugin.color("&aChallenge contributors:"));
+        sendPrefixed(sender, "&aChallenge contributors:");
         if (leaders.isEmpty()) {
-            sender.sendMessage(plugin.color("&7No contributions recorded yet."));
+            send(sender, "&7No contributions recorded yet.");
             return;
         }
         int limit = Math.min(10, leaders.size());
@@ -195,8 +204,7 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
             String name = contribution.playerName().isBlank()
                     ? contribution.playerId().toString().substring(0, 8)
                     : contribution.playerName();
-            sender.sendMessage(plugin.color("&e" + (i + 1) + ". &f" + name + " &7- &f"
-                    + contribution.contribution()));
+            send(sender, "&e" + (i + 1) + ". &f" + name + " &7- &f" + contribution.contribution());
         }
     }
 
@@ -246,7 +254,15 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
     }
 
     private void senderLine(Player player, String text) {
-        player.sendMessage(plugin.color(text));
+        player.sendMessage(plugin.message(text));
+    }
+
+    private void send(CommandSender sender, String text) {
+        sender.sendMessage(plugin.message(text));
+    }
+
+    private void sendPrefixed(CommandSender sender, String text) {
+        sender.sendMessage(plugin.prefixedMessage(text));
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
@@ -254,7 +270,7 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2 && args[0].equalsIgnoreCase("mission")) return Arrays.asList("accept", "abandon");
         if (args.length == 2 && args[0].equalsIgnoreCase("challenge")) {
             return sender.hasPermission("envreality.admin")
-                    ? Arrays.asList("top", "start") : Collections.singletonList("top");
+                    ? Arrays.asList("accept", "top", "start") : Arrays.asList("accept", "top");
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("challenge")
                 && args[1].equalsIgnoreCase("start") && sender.hasPermission("envreality.admin")) {

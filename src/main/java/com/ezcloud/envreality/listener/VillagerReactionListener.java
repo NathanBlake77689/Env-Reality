@@ -79,7 +79,7 @@ public final class VillagerReactionListener implements Listener {
         if (reputationLine != null && !reputationLine.isBlank()) {
             message += " " + format(reputationLine, player, regionKey, score);
         }
-        player.sendMessage(plugin.color(message));
+        player.sendMessage(plugin.message(message));
     }
 
     @EventHandler

@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
+import org.bukkit.event.player.PlayerJoinEvent;
 
 public final class ActivityListener implements Listener {
     private final EnvRealityPlugin plugin;
@@ -99,6 +100,11 @@ public final class ActivityListener implements Listener {
                 challenges.recordWildlifeBirth(player, location, before, after);
             }
         }
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        challenges.deliverPendingRewards(event.getPlayer());
     }
 
     private boolean isOre(Material material) {
