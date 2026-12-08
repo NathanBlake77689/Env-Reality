@@ -226,67 +226,67 @@ public final class RealityDatabase {
             } catch (SQLException e) {
                 plugin.getLogger().severe("Could not save server challenge: " + e.getMessage());
             }
+        });
+    }
 
-            public void saveChallengeParticipant(String runId, UUID playerId, String regionKey) {
-                worker.execute(() -> {
-                    String sql = "INSERT INTO challenge_participants(run_id,player_uuid,region_key) VALUES(?,?,?) " +
-                            "ON CONFLICT(run_id,player_uuid) DO NOTHING";
-                    try (PreparedStatement ps = connection.prepareStatement(sql)) {
-                        ps.setString(1, runId);
-                        ps.setString(2, playerId.toString());
-                        ps.setString(3, regionKey);
-                        ps.executeUpdate();
-                    } catch (SQLException e) {
-                        plugin.getLogger().severe("Could not save challenge participant: " + e.getMessage());
-                    }
-                });
+    public void saveChallengeParticipant(String runId, UUID playerId, String regionKey) {
+        worker.execute(() -> {
+            String sql = "INSERT INTO challenge_participants(run_id,player_uuid,region_key) VALUES(?,?,?) " +
+                    "ON CONFLICT(run_id,player_uuid) DO NOTHING";
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setString(1, runId);
+                ps.setString(2, playerId.toString());
+                ps.setString(3, regionKey);
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                plugin.getLogger().severe("Could not save challenge participant: " + e.getMessage());
             }
+        });
+    }
 
-            public Map<UUID, String> loadChallengeParticipants(String runId) {
-                Map<UUID, String> result = new HashMap<>();
-                try (PreparedStatement ps = connection.prepareStatement(
-                        "SELECT player_uuid,region_key FROM challenge_participants WHERE run_id = ?")) {
-                    ps.setString(1, runId);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        while (rs.next()) {
-                            result.put(UUID.fromString(rs.getString("player_uuid")), rs.getString("region_key"));
-                        }
-                    }
-                } catch (SQLException | IllegalArgumentException e) {
-                    plugin.getLogger().severe("Could not load challenge participants: " + e.getMessage());
+    public Map<UUID, String> loadChallengeParticipants(String runId) {
+        Map<UUID, String> result = new HashMap<>();
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT player_uuid,region_key FROM challenge_participants WHERE run_id = ?")) {
+            ps.setString(1, runId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.put(UUID.fromString(rs.getString("player_uuid")), rs.getString("region_key"));
                 }
-                return result;
             }
+        } catch (SQLException | IllegalArgumentException e) {
+            plugin.getLogger().severe("Could not load challenge participants: " + e.getMessage());
+        }
+        return result;
+    }
 
-            public Map<UUID, List<String>> loadUnclaimedChallengeRewards() {
-                Map<UUID, List<String>> result = new HashMap<>();
-                String sql = "SELECT p.player_uuid,p.run_id FROM challenge_participants p " +
-                        "JOIN challenge_runs r ON r.run_id = p.run_id " +
-                        "JOIN challenge_contributions c ON c.run_id = p.run_id AND c.player_uuid = p.player_uuid " +
-                        "WHERE p.reward_claimed = 0 AND c.contribution > 0 AND r.status = 'COMPLETED'";
-                try (Statement statement = connection.createStatement();
-                     ResultSet rs = statement.executeQuery(sql)) {
-                    while (rs.next()) {
-                        UUID playerId = UUID.fromString(rs.getString("player_uuid"));
-                        result.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(rs.getString("run_id"));
-                    }
-                } catch (SQLException | IllegalArgumentException e) {
-                    plugin.getLogger().severe("Could not load pending challenge rewards: " + e.getMessage());
-                }
-                return result;
+    public Map<UUID, List<String>> loadUnclaimedChallengeRewards() {
+        Map<UUID, List<String>> result = new HashMap<>();
+        String sql = "SELECT p.player_uuid,p.run_id FROM challenge_participants p " +
+                "JOIN challenge_runs r ON r.run_id = p.run_id " +
+                "JOIN challenge_contributions c ON c.run_id = p.run_id AND c.player_uuid = p.player_uuid " +
+                "WHERE p.reward_claimed = 0 AND c.contribution > 0 AND r.status = 'COMPLETED'";
+        try (Statement statement = connection.createStatement();
+             ResultSet rs = statement.executeQuery(sql)) {
+            while (rs.next()) {
+                UUID playerId = UUID.fromString(rs.getString("player_uuid"));
+                result.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(rs.getString("run_id"));
             }
+        } catch (SQLException | IllegalArgumentException e) {
+            plugin.getLogger().severe("Could not load pending challenge rewards: " + e.getMessage());
+        }
+        return result;
+    }
 
-            public void markChallengeRewardClaimed(String runId, UUID playerId) {
-                worker.execute(() -> {
-                    try (PreparedStatement ps = connection.prepareStatement(
-                            "UPDATE challenge_participants SET reward_claimed = 1 WHERE run_id = ? AND player_uuid = ?")) {
-                        ps.setString(1, runId);
-                        ps.setString(2, playerId.toString());
-                        ps.executeUpdate();
-                    } catch (SQLException e) {
-                        plugin.getLogger().severe("Could not mark challenge reward as claimed: " + e.getMessage());
-                    }
-                });
+    public void markChallengeRewardClaimed(String runId, UUID playerId) {
+        worker.execute(() -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE challenge_participants SET reward_claimed = 1 WHERE run_id = ? AND player_uuid = ?")) {
+                ps.setString(1, runId);
+                ps.setString(2, playerId.toString());
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                plugin.getLogger().severe("Could not mark challenge reward as claimed: " + e.getMessage());
             }
         });
     }
