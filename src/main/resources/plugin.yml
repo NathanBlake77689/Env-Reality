@@ -1,0 +1,21 @@
+name: EnvReality
+version: 1.6.2
+main: com.ezcloud.envreality.EnvRealityPlugin
+api-version: '1.20'
+author: EZCloud
+description: A living-world engine that remembers player activity.
+website: https://modrinth.com
+commands:
+  envreality:
+    description: Env Reality commands
+    usage: /envreality <help|inspect|top|missions|mission|reputation|challenge|reload>
+    aliases: [envr]
+permissions:
+  envreality.use:
+    description: Allows use of Env Reality commands
+    default: true
+  envreality.admin:
+    description: Allows Env Reality administration
+    default: op
+
+softdepend: [Geyser-Spigot, floodgate]

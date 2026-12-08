@@ -1,0 +1,114 @@
+# Env Reality 1.6.2
+# A region is region-size x region-size chunks.
+region-size: 8
+autosave-seconds: 60
+tracking:
+  block-breaks: true
+  block-places: true
+  entity-kills: true
+  crops-harvested: true
+  trees-cut: true
+  saplings-planted: true
+  wildlife-kills: true
+  wildlife-births: true
+  ore-mining: true
+ecosystem:
+  tree-loss-per-log: 2.0
+  tree-gain-per-sapling: 5.0
+  wildlife-loss-per-kill: 5.0
+  wildlife-gain-per-birth: 2.0
+  tree-recovery-per-hour: 10.0
+  wildlife-recovery-per-hour: 10.0
+reputation:
+  enabled: true
+  minimum-score: -100
+  maximum-score: 100
+  restoration:
+    sapling-planted: 2
+    mission-completed: 10
+  harmful:
+    enabled: false
+    log-cut: -1
+    animal-hunted: -2
+villagers:
+  enabled: true
+  cooldown-seconds: 30
+  dialogue:
+    conditions:
+      HEALTHY: "&aThe region around here is thriving."
+      STRESSED: "&eWildlife has grown scarce in this region."
+      RECOVERING: "&aWe have seen the region begin to recover."
+    reputation:
+      high-threshold: 25
+      low-threshold: -10
+      HIGH: "&7Your good work is remembered here."
+      NEUTRAL: ""
+      LOW: "&cThe people here remain wary of you."
+    mission-offer: "&bI have a restoration request for you: {mission}."
+missions:
+  enabled: true
+  max-active-per-player: 3
+  max-completions-per-player: 1
+  rewards-enabled: false
+  definitions:
+    replant-stressed-region:
+      name: "Replant a stressed region"
+      description: "Plant saplings in the region where you accept this mission."
+      type: saplings
+      target: 10
+      scope: current-region
+      require-stressed: true
+      minimum-reputation: 0
+      reward-command: ""
+    restore-northern-grove:
+      name: "Restore Northern Grove"
+      description: "Help the named region regain tree health."
+      type: tree-health
+      target: 80
+      scope: region
+      region-name: "Northern Grove"
+      region-key: "world|0|0"
+      minimum-reputation: 0
+      reward-command: ""
+    reforest-plains:
+      name: "Reforest the plains"
+      description: "Plant saplings in the configured biome."
+      type: saplings
+      target: 15
+      scope: biome
+      biome: PLAINS
+      minimum-reputation: 0
+      reward-command: ""
+challenges:
+  enabled: true
+  auto-start: true
+  auto-start-delay-seconds: 30
+  rewards-enabled: false
+  definitions:
+    community-replant:
+      name: "Community Reforestation"
+      description: "Plant saplings across the world to restore its forests."
+      type: saplings
+      goal: 100
+      duration-hours: 168
+      reward-command: ""
+    restore-stressed-regions:
+      name: "Restore Stressed Regions"
+      description: "Help damaged regions recover their trees and wildlife."
+      type: regions-restored
+      goal: 3
+      region-health-target: 80
+      duration-hours: 168
+      reward-command: ""
+    wildlife-nursery:
+      name: "Wildlife Nursery"
+      description: "Help wildlife recover by breeding animals."
+      type: wildlife-breeding
+      goal: 25
+      duration-hours: 168
+      reward-command: ""
+messages:
+  prefix: "&8[&aEnv Reality&8] "
+  challenge-started: "&aA community restoration challenge has begun: {name} — {goal}."
+  challenge-completed: "&aCommunity challenge complete! {player} helped achieve: {goal}."
+  challenge-expired: "&eThe restoration challenge has expired: {name}."
