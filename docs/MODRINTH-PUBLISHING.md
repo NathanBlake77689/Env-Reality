@@ -3,7 +3,7 @@
 ## Before publishing
 
 - Build the release JAR with JDK 21 using `mvn clean package` and test it on a real Paper 1.20.4 server.
-- Upload only the shaded `target/env-reality-1.6.2.jar` as the primary plugin file.
+- Upload only the shaded `target/env-reality-1.0.0.jar` as the primary plugin file.
 - Select Paper as the loader and select only Minecraft versions that have actually been tested.
 - Set the environment to server-side / dedicated server as appropriate for the current Modrinth version editor.
 - Add the MIT license, source-code URL, issue tracker, concise description, changelog, and dependency metadata if applicable.
@@ -21,8 +21,8 @@
 
 1. Open the project settings and go to the Versions section.
 2. Create a new version or drag the primary JAR into the versions table.
-3. Upload `target/env-reality-1.6.2.jar` as the primary file.
-4. Set version number `1.6.2`, release channel, Paper loader, tested Minecraft versions, and server environment.
+3. Upload `target/env-reality-1.0.0.jar` as the primary file.
+4. Set version number `1.0.0`, release channel, Paper loader, tested Minecraft versions, and server environment.
 5. Add the changelog and any required dependencies. Geyser and Floodgate are optional server integrations for Bedrock cross-play, not required dependencies of Env Reality.
 6. Review the version summary and publishing checklist, then submit/publish.
 

@@ -1,4 +1,4 @@
-# Env Reality 1.6.2 — Plugin Overview and Playtest Checklist
+# Env Reality 1.0.0 — Plugin Overview and Playtest Checklist
 
 ## What this project is
 
@@ -15,7 +15,7 @@ The plugin is event-driven. It does not scan loaded or unloaded chunks, load chu
 - **Server-wide challenges:** Configured community goals cover sapling planting, restoring distinct regions to a health threshold, and player-attributed animal breeding. Starts, completion, expiry, progress, and contributor rankings are available in-game. Challenges may start automatically or be started by an admin. Challenge rewards are disabled by default.
 - **Java/Bedrock compatibility:** Geyser-connected Bedrock players use the same server-side commands and progression as Java players.
 
-## Performance and compatibility changes in 1.6.2
+## Performance and compatibility notes
 
 - Ecosystem health lookups now read the region's current state directly instead of constructing and aggregating a second `RegionStats` snapshot. An untouched healthy region reuses an immutable result.
 - The active challenge definition is cached instead of being reconstructed for each sapling/breeding event.

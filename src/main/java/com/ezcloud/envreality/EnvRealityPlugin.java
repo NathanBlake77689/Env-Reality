@@ -51,7 +51,7 @@ public final class EnvRealityPlugin extends JavaPlugin {
         long ticks = Math.max(10L, getConfig().getLong("autosave-seconds", 60L)) * 20L;
         getServer().getScheduler().runTaskTimer(this, regions::flush, ticks, ticks);
         getServer().getScheduler().runTaskTimer(this, challenges::tick, 20L, 20L);
-        getLogger().info("Env Reality 1.6.2 enabled. Java + Geyser Bedrock clients share the same server-side plugin.");
+        getLogger().info("Env Reality 1.0.0 enabled. Java + Geyser Bedrock clients share the same server-side plugin.");
     }
 
     @Override
