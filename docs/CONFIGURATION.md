@@ -14,10 +14,44 @@ These settings control regional health changes. Scores are bounded between 0 and
 | `ecosystem.wildlife-gain-per-birth` | `2.0` | Wildlife health points gained for each tracked successful animal breeding event. |
 | `ecosystem.tree-recovery-per-hour` | `10.0` | Tree health points recovered per elapsed hour. |
 | `ecosystem.wildlife-recovery-per-hour` | `10.0` | Wildlife health points recovered per elapsed hour. |
+| `ecosystem.pollution-loss-per-ore` | `2.0` | Pollution-health points lost per successfully tracked ore mined; an event-derived pressure estimate, not a scan of the area. |
+| `ecosystem.pollution-gain-per-cleanup` | `5.0` | Pollution-health points restored by breaking a configured cleanup marker in an eligible region. |
+| `ecosystem.pollution-recovery-per-hour` | `0.0` | Optional passive recovery for pollution health. |
 
 `tracking.trees-cut`, `tracking.saplings-planted`, and `tracking.wildlife-kills` can disable the corresponding event tracking. The existing `region-size` setting controls the square chunk area sharing these scores.
 
 Health is an informational estimate based on events recorded after installation (or existing activity counters during migration). It does not scan world populations, change biomes, spawn entities, or edit chunks.
+
+## Automatic environmental challenges
+
+The `environmental-challenges` section controls area detection, notices, issues, task goals, and random item rewards.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `environmental-challenges.enabled` | `true` | Enables detection, notices, and task progress. |
+| `environmental-challenges.home-command-enabled` | `true` | Allows players to track/clear their current region with `/envreality home set` and `/envreality home clear`. |
+| `environmental-challenges.village-detection.enabled` | `true` | Detects a village region when an online player is near a loaded villager. |
+| `environmental-challenges.village-detection.interval-ticks` | `40` | Detection interval, clamped to 20–1200 ticks. |
+| `environmental-challenges.village-detection.radius` | `24` | Nearby-entity query radius, clamped to 4–128 blocks. Only loaded nearby entities are considered; no chunks are searched or loaded. |
+| `environmental-challenges.notifications.cooldown-seconds` | `300` | Per-player notice cooldown, capped at one day. |
+| `environmental-challenges.notifications.actionbar` / `.title` | `true` / `false` | Selects short action-bar and optional title presentation. |
+| `environmental-challenges.notifications.message` | See `config.yml` | Supports `{area}` and `{condition}` placeholders. |
+| `environmental-challenges.issues.deforestation-below` | `60` | Tree-health percentage below which replanting is offered. |
+| `environmental-challenges.issues.wildlife-below` | `60` | Wildlife-health percentage below which breeding is offered. |
+| `environmental-challenges.issues.pollution-below` | `60` | Pollution-health percentage below which cleanup is offered. |
+| `environmental-challenges.tasks.replant.target` | `5` | Successful saplings needed for the replanting task. |
+| `environmental-challenges.tasks.breed.target` | `3` | Successful player-attributed animal breedings needed for the wildlife task. |
+| `environmental-challenges.tasks.cleanup.target` | `5` | Successful cleanup-marker block breaks needed for the cleanup task. |
+| `environmental-challenges.tasks.cleanup.materials` | `COAL_BLOCK`, `NETHERRACK` | Blocks whose successful removal counts as pollution cleanup and improves pollution health. |
+| `environmental-challenges.rewards` | See `config.yml` | Weighted reward entries with `item`, `min-amount`, `max-amount`, and positive `weight`. Chance is proportional to weight; quantity is selected inclusively from the configured range. |
+
+Pollution health is deliberately a configurable estimate: each successfully tracked ore-mining event reduces it, configured cleanup-marker removal restores it, and optional elapsed-time recovery is available. It is not a measurement of actual contamination. Set `tracking.ore-mining: false` to disable the mining input. Choose cleanup materials that make sense for your server.
+
+The plugin checks nearby entities around online players at the configured interval and only uses already-loaded villagers. A village region is remembered after detection; it does not search for village POIs or load chunks. Players may explicitly mark their current region as a home/base; automatic residence/build-time recognition is not enabled. Area keys use the existing `region-size` grid.
+
+Use `/envreality area` to see current tracked-area condition and active issues; `/envreality tasks` shows available tasks and that player's saved progress. Task actions are handled from successful server events: sapling placement and breeding listeners ignore cancelled events, while cleanup uses the uncancelled block-break event at monitor priority. Protection plugins that cancel these events prevent task credit. The plugin does not remove blocks itself, change biomes, or edit terrain.
+
+Task progress, completion, home/village area records, notification timestamps, and reward claims use additive SQLite tables. A completed task is unique per player, area, and task ID. Weighted reward item and amount are persisted with the unique claim before delivery, so repeated events, reconnects, and restarts cannot issue the same claim twice. Invalid reward entries are skipped with a server warning. The schema is created/migrated automatically without replacing existing region, mission, reputation, or challenge data.
 
 ## Restoration missions
 

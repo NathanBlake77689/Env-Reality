@@ -8,8 +8,8 @@
    ```powershell
    mvn clean package
    ```
-6. The shaded JAR will be at `target\env-reality-1.0.0.jar`.
+6. The shaded JAR will be at `target\env-reality-1.7.0.jar`.
 
-The project targets Java 21 and Paper 1.20.4. `mvn clean package` compiles the plugin and creates the shaded JAR with SQLite included.
+The project targets Java 21 and the Paper 1.21.x API (built against Paper 1.21.4). `mvn clean package` compiles the plugin and creates the shaded JAR with SQLite included.
 
 If `mvn` is not recognized, install Maven, add its `bin` directory to Windows PATH, and restart VS Code. If PowerShell's command resolution is troublesome, use `mvn.cmd clean package`.

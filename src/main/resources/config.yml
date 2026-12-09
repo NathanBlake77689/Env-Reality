@@ -1,4 +1,4 @@
-# Env Reality 1.0.0
+# Env Reality 1.7.0
 # A region is region-size x region-size chunks.
 region-size: 8
 autosave-seconds: 60
@@ -19,6 +19,9 @@ ecosystem:
   wildlife-gain-per-birth: 2.0
   tree-recovery-per-hour: 10.0
   wildlife-recovery-per-hour: 10.0
+  pollution-loss-per-ore: 2.0
+  pollution-gain-per-cleanup: 5.0
+  pollution-recovery-per-hour: 0.0
 reputation:
   enabled: true
   minimum-score: -100
@@ -114,6 +117,51 @@ challenges:
       goal: 25
       duration-hours: 168
       reward-command: ""
+environmental-challenges:
+  enabled: true
+  home-command-enabled: true
+  village-detection:
+    enabled: true
+    interval-ticks: 40
+    radius: 24
+  notifications:
+    cooldown-seconds: 300
+    actionbar: true
+    title: false
+    message: "&a{area}: &f{condition}"
+  issues:
+    deforestation-below: 60
+    wildlife-below: 60
+    pollution-below: 60
+  tasks:
+    replant:
+      name: "Replant the area"
+      description: "Plant saplings here to improve tree health."
+      target: 5
+    breed:
+      name: "Support local wildlife"
+      description: "Successfully breed animals here."
+      target: 3
+    cleanup:
+      name: "Clean up pollution"
+      description: "Break configured pollution-marker blocks here."
+      target: 5
+      materials:
+        - COAL_BLOCK
+        - NETHERRACK
+  rewards:
+    - item: BREAD
+      min-amount: 2
+      max-amount: 5
+      weight: 5
+    - item: OAK_SAPLING
+      min-amount: 2
+      max-amount: 6
+      weight: 4
+    - item: EMERALD
+      min-amount: 1
+      max-amount: 2
+      weight: 1
 messages:
   prefix: "&8[&aEnv Reality&8] "
   challenge-started: "&aA community restoration challenge has begun: {name} — {goal}."

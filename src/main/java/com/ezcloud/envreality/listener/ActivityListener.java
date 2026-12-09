@@ -5,6 +5,7 @@ import com.ezcloud.envreality.service.MissionService;
 import com.ezcloud.envreality.service.RegionService;
 import com.ezcloud.envreality.service.RegionalReputationService;
 import com.ezcloud.envreality.service.ChallengeService;
+import com.ezcloud.envreality.service.EnvironmentalChallengeService;
 import com.ezcloud.envreality.data.EcosystemMetrics;
 import org.bukkit.Material;
 import org.bukkit.Tag;
@@ -14,6 +15,7 @@ import org.bukkit.event.*;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 public final class ActivityListener implements Listener {
     private final EnvRealityPlugin plugin;
@@ -21,13 +23,16 @@ public final class ActivityListener implements Listener {
     private final MissionService missions;
     private final RegionalReputationService reputation;
     private final ChallengeService challenges;
+    private final EnvironmentalChallengeService environmentalChallenges;
     public ActivityListener(EnvRealityPlugin plugin, RegionService regions, MissionService missions,
-                            RegionalReputationService reputation, ChallengeService challenges) {
+                            RegionalReputationService reputation, ChallengeService challenges,
+                            EnvironmentalChallengeService environmentalChallenges) {
         this.plugin = plugin;
         this.regions = regions;
         this.missions = missions;
         this.reputation = reputation;
         this.challenges = challenges;
+        this.environmentalChallenges = environmentalChallenges;
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -53,6 +58,12 @@ public final class ActivityListener implements Listener {
         if (plugin.getConfig().getBoolean("tracking.ore-mining", true) && isOre(type)) {
             regions.record(event.getBlock().getLocation(), RegionService.Activity.ORE_MINE);
         }
+        if (environmentalChallenges.isCleanupMaterial(type)) {
+            var location = event.getBlock().getLocation();
+            EcosystemMetrics before = regions.ecosystem(location);
+            regions.record(location, RegionService.Activity.POLLUTION_CLEANUP);
+            environmentalChallenges.recordCleanup(event.getPlayer(), location, before);
+        }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -68,6 +79,7 @@ public final class ActivityListener implements Listener {
             reputation.rewardRestoration(event.getPlayer().getUniqueId(), regions.key(location),
                     "reputation.restoration.sapling-planted");
             challenges.recordSapling(event.getPlayer(), location, before, after);
+            environmentalChallenges.recordSapling(event.getPlayer(), location, before);
             missions.recordAction(event.getPlayer(), location, RegionService.Activity.SAPLING_PLANT,
                     event.getBlockPlaced().getBiome());
         }
@@ -98,6 +110,7 @@ public final class ActivityListener implements Listener {
             EcosystemMetrics after = regions.ecosystem(location);
             if (event.getBreeder() instanceof Player player) {
                 challenges.recordWildlifeBirth(player, location, before, after);
+                environmentalChallenges.recordBreed(player, location, before);
             }
         }
     }
@@ -105,6 +118,12 @@ public final class ActivityListener implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         challenges.deliverPendingRewards(event.getPlayer());
+        environmentalChallenges.deliverPendingRewards(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        environmentalChallenges.onPlayerQuit(event.getPlayer());
     }
 
     private boolean isOre(Material material) {

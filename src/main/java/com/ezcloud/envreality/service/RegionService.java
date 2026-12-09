@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class RegionService {
     private static final EcosystemMetrics HEALTHY_ECOSYSTEM =
-            new EcosystemMetrics(100, 100, EcosystemMetrics.Condition.HEALTHY);
+            new EcosystemMetrics(100, 100, 100, EcosystemMetrics.Condition.HEALTHY);
     private final Map<String, RegionStats> pending = new ConcurrentHashMap<>();
     private final Map<String, RegionStats> totals = new ConcurrentHashMap<>();
     private final int regionSize;
@@ -52,6 +52,13 @@ public final class RegionService {
                         -wildlifeLossPerKill());
                 case WILDLIFE_BIRTH -> s.wildlifeHealth = adjust(s.wildlifeHealth,
                         Math.max(0.0, plugin.getConfig().getDouble("ecosystem.wildlife-gain-per-birth", 2.0)));
+                case ORE_MINE -> s.pollutionHealth = adjust(s.pollutionHealth,
+                        -Math.max(0.0, plugin.getConfig().getDouble("ecosystem.pollution-loss-per-ore", 2.0)));
+                case POLLUTION_CLEANUP -> {
+                    s.pollutionCleaned++;
+                    s.pollutionHealth = adjust(s.pollutionHealth,
+                            Math.max(0.0, plugin.getConfig().getDouble("ecosystem.pollution-gain-per-cleanup", 5.0)));
+                }
                 default -> { }
             }
             s.ecosystemUpdatedAt = now;
@@ -104,12 +111,16 @@ public final class RegionService {
         double hours = elapsed / 3_600_000.0;
         double oldTreeHealth = stats.treeHealth;
         double oldWildlifeHealth = stats.wildlifeHealth;
+        double oldPollutionHealth = stats.pollutionHealth;
         stats.treeHealth = recover(stats.treeHealth,
                 plugin.getConfig().getDouble("ecosystem.tree-recovery-per-hour", 10.0), hours);
         stats.wildlifeHealth = recover(stats.wildlifeHealth,
                 plugin.getConfig().getDouble("ecosystem.wildlife-recovery-per-hour", 10.0), hours);
+        stats.pollutionHealth = recover(stats.pollutionHealth,
+                plugin.getConfig().getDouble("ecosystem.pollution-recovery-per-hour", 0.0), hours);
         stats.ecosystemUpdatedAt = now;
-        return stats.treeHealth > oldTreeHealth || stats.wildlifeHealth > oldWildlifeHealth;
+        return stats.treeHealth > oldTreeHealth || stats.wildlifeHealth > oldWildlifeHealth
+                || stats.pollutionHealth > oldPollutionHealth;
     }
 
     private double recover(double health, double pointsPerHour, double hours) {
@@ -147,6 +158,6 @@ public final class RegionService {
 
     public enum Activity {
         BLOCK_BREAK, BLOCK_PLACE, ENTITY_KILL, CROP_HARVEST,
-        TREE_CUT, SAPLING_PLANT, WILDLIFE_KILL, WILDLIFE_BIRTH, ORE_MINE
+        TREE_CUT, SAPLING_PLANT, WILDLIFE_KILL, WILDLIFE_BIRTH, ORE_MINE, POLLUTION_CLEANUP
     }
 }

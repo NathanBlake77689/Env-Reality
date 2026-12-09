@@ -10,6 +10,7 @@ import com.ezcloud.envreality.service.RegionalReputationService;
 import com.ezcloud.envreality.service.ChallengeService;
 import com.ezcloud.envreality.data.ChallengeContribution;
 import com.ezcloud.envreality.data.ServerChallenge;
+import com.ezcloud.envreality.service.EnvironmentalChallengeService;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import java.util.*;
@@ -20,13 +21,16 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
     private final MissionService missions;
     private final RegionalReputationService reputation;
     private final ChallengeService challenges;
+    private final EnvironmentalChallengeService environmentalChallenges;
     public EnvRealityCommand(EnvRealityPlugin plugin, RegionService regions, MissionService missions,
-                             RegionalReputationService reputation, ChallengeService challenges) {
+                             RegionalReputationService reputation, ChallengeService challenges,
+                             EnvironmentalChallengeService environmentalChallenges) {
         this.plugin = plugin;
         this.regions = regions;
         this.missions = missions;
         this.reputation = reputation;
         this.challenges = challenges;
+        this.environmentalChallenges = environmentalChallenges;
     }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -40,6 +44,9 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
                 send(sender, "&e/envreality mission &7- View, accept, or abandon missions");
                 send(sender, "&e/envreality reputation &7- View your standing in this region");
                 send(sender, "&e/envreality challenge &7- View or accept the server restoration challenge");
+                send(sender, "&e/envreality area &7- View this area's condition, issues, and tasks");
+                send(sender, "&e/envreality tasks &7- View available restoration tasks");
+                send(sender, "&e/envreality home set|clear &7- Track or untrack your home/base region");
                 send(sender, "&e/envreality reload &7- Reload configuration");
             }
             case "inspect" -> {
@@ -54,6 +61,7 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
                 send(sender, "&aEcosystem condition: &f" + ecology.condition().displayName());
                 send(sender, "&7Tree health: &f" + ecology.treeHealth() + "%");
                 send(sender, "&7Wildlife health: &f" + ecology.wildlifeHealth() + "%");
+                send(sender, "&7Pollution health: &f" + ecology.pollutionHealth() + "%");
                 send(sender, "&7Logs cut / saplings planted: &f" + s.treesCut + " / " + s.saplingsPlanted);
                 send(sender, "&7Animals hunted: &f" + s.wildlifeKilled);
             }
@@ -87,9 +95,45 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
                 showReputation(player);
             }
             case "challenge" -> handleChallengeCommand(sender, args);
+            case "area" -> {
+                if (sender instanceof Player player) environmentalChallenges.sendAreaStatus(player);
+                else send(sender, "This command requires a player.");
+            }
+            case "tasks" -> {
+                if (sender instanceof Player player) environmentalChallenges.sendTasks(player);
+                else send(sender, "This command requires a player.");
+            }
+            case "home" -> handleHomeCommand(sender, args);
             default -> sendPrefixed(sender, "&cUnknown command. Use /envreality help");
         }
         return true;
+    }
+
+    private void handleHomeCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            send(sender, "This command requires a player.");
+            return;
+        }
+        if (args.length != 2) {
+            send(sender, "&eUsage: /envreality home <set|clear>");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("set")) {
+            String areaKey = environmentalChallenges.homeSet(player);
+            if (areaKey == null) {
+                sendPrefixed(sender, "&cHome-area tracking is disabled by the administrator.");
+            } else {
+                sendPrefixed(sender, "&aYour home/base area is now tracked: &f" + areaKey.replace('|', ' '));
+            }
+        } else if (args[1].equalsIgnoreCase("clear")) {
+            if (environmentalChallenges.homeClear(player)) {
+                sendPrefixed(sender, "&aYour tracked home/base area was cleared.");
+            } else {
+                sendPrefixed(sender, "&7You have no tracked home/base area.");
+            }
+        } else {
+            send(sender, "&eUsage: /envreality home <set|clear>");
+        }
     }
 
     private void showAvailableMissions(Player player) {
@@ -266,7 +310,9 @@ public final class EnvRealityCommand implements CommandExecutor, TabCompleter {
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return Arrays.asList("help", "inspect", "top", "missions", "mission", "reputation", "challenge", "reload");
+        if (args.length == 1) return Arrays.asList("help", "inspect", "top", "missions", "mission",
+                "reputation", "challenge", "area", "tasks", "home", "reload");
+        if (args.length == 2 && args[0].equalsIgnoreCase("home")) return Arrays.asList("set", "clear");
         if (args.length == 2 && args[0].equalsIgnoreCase("mission")) return Arrays.asList("accept", "abandon");
         if (args.length == 2 && args[0].equalsIgnoreCase("challenge")) {
             return sender.hasPermission("envreality.admin")

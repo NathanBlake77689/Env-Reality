@@ -2,8 +2,8 @@ package com.ezcloud.envreality.data;
 
 public final class RegionStats {
     public long blocksBroken, blocksPlaced, entitiesKilled, cropsHarvested;
-    public long treesCut, saplingsPlanted, wildlifeKilled, wildlifeBorn, oresMined;
-    public double treeHealth = 100.0, wildlifeHealth = 100.0;
+    public long treesCut, saplingsPlanted, wildlifeKilled, wildlifeBorn, oresMined, pollutionCleaned;
+    public double treeHealth = 100.0, wildlifeHealth = 100.0, pollutionHealth = 100.0;
     public long ecosystemUpdatedAt;
 
     public void add(RegionStats other) {
@@ -12,8 +12,10 @@ public final class RegionStats {
         treesCut += other.treesCut; saplingsPlanted += other.saplingsPlanted;
         wildlifeKilled += other.wildlifeKilled; wildlifeBorn += other.wildlifeBorn;
         oresMined += other.oresMined;
+        pollutionCleaned += other.pollutionCleaned;
         treeHealth = other.treeHealth;
         wildlifeHealth = other.wildlifeHealth;
+        pollutionHealth = other.pollutionHealth;
         ecosystemUpdatedAt = other.ecosystemUpdatedAt;
     }
 
@@ -24,7 +26,8 @@ public final class RegionStats {
         s.treesCut = treesCut; s.saplingsPlanted = saplingsPlanted;
         s.wildlifeKilled = wildlifeKilled; s.wildlifeBorn = wildlifeBorn;
         s.oresMined = oresMined;
-        s.treeHealth = treeHealth; s.wildlifeHealth = wildlifeHealth;
+        s.pollutionCleaned = pollutionCleaned;
+        s.treeHealth = treeHealth; s.wildlifeHealth = wildlifeHealth; s.pollutionHealth = pollutionHealth;
         s.ecosystemUpdatedAt = ecosystemUpdatedAt;
         return s;
     }
@@ -41,5 +44,6 @@ public final class RegionStats {
         wildlifeKilled = 0;
         wildlifeBorn = 0;
         oresMined = 0;
+        pollutionCleaned = 0;
     }
 }

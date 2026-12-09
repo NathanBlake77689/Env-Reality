@@ -8,6 +8,7 @@ import com.ezcloud.envreality.service.RegionService;
 import com.ezcloud.envreality.service.MissionService;
 import com.ezcloud.envreality.service.RegionalReputationService;
 import com.ezcloud.envreality.service.ChallengeService;
+import com.ezcloud.envreality.service.EnvironmentalChallengeService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.PluginCommand;
@@ -20,6 +21,7 @@ public final class EnvRealityPlugin extends JavaPlugin {
     private MissionService missions;
     private RegionalReputationService reputation;
     private ChallengeService challenges;
+    private EnvironmentalChallengeService environmentalChallenges;
 
     @Override
     public void onEnable() {
@@ -38,20 +40,26 @@ public final class EnvRealityPlugin extends JavaPlugin {
         regions = new RegionService(this, database);
         reputation = new RegionalReputationService(this, database);
         challenges = new ChallengeService(this, database, regions);
+        environmentalChallenges = new EnvironmentalChallengeService(this, database, regions);
         missions = new MissionService(this, regions, database, reputation);
         getServer().getPluginManager().registerEvents(
-                new ActivityListener(this, regions, missions, reputation, challenges), this);
+                new ActivityListener(this, regions, missions, reputation, challenges, environmentalChallenges), this);
         getServer().getPluginManager().registerEvents(
                 new VillagerReactionListener(this, regions, reputation, missions), this);
 
-        EnvRealityCommand handler = new EnvRealityCommand(this, regions, missions, reputation, challenges);
+        EnvRealityCommand handler = new EnvRealityCommand(
+                this, regions, missions, reputation, challenges, environmentalChallenges);
         command.setExecutor(handler);
         command.setTabCompleter(handler);
 
         long ticks = Math.max(10L, getConfig().getLong("autosave-seconds", 60L)) * 20L;
         getServer().getScheduler().runTaskTimer(this, regions::flush, ticks, ticks);
         getServer().getScheduler().runTaskTimer(this, challenges::tick, 20L, 20L);
-        getLogger().info("Env Reality 1.0.0 enabled. Java + Geyser Bedrock clients share the same server-side plugin.");
+        long environmentTicks = Math.max(20L, Math.min(1200L,
+                getConfig().getLong("environmental-challenges.village-detection.interval-ticks", 40L)));
+        getServer().getScheduler().runTaskTimer(this, environmentalChallenges::tick,
+                environmentTicks, environmentTicks);
+        getLogger().info("Env Reality 1.7.0 enabled. Java + Geyser Bedrock clients share the same server-side plugin.");
     }
 
     @Override

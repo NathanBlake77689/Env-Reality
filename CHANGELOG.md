@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.7.0
+- Added event-driven environmental challenges for village and player-designated home/base regions, with action-bar/title notices and configurable cooldowns.
+- Added `/envreality area`, `/envreality tasks`, and `/envreality home set|clear` to inspect areas and manage opt-in base tracking.
+- Added restoration tasks for deforestation, low wildlife health, and pollution estimates, with configurable goals, cleanup materials, weighted item rewards, and SQLite-backed progress and one-time reward claims.
+- Persisted pollution health and environmental area/task/cooldown/reward state through additive SQLite schema changes.
+- Kept village detection limited to loaded villagers near online players; no chunk searches/loads, automatic terrain edits, or per-tick regional scans.
+- Updated the build target to Paper 1.21.x (Paper API 1.21.4) and Java 21.
+
 ## 1.6.2
 - Changed the build and runtime target to Java 21 and Paper 1.20.4 for JDK 21 compatibility.
 - Replaced the Paper 1.21 registry API used for biome lookup with the Paper 1.20.4 `Registry.BIOME` API.

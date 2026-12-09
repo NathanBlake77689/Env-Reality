@@ -1,12 +1,13 @@
 package com.ezcloud.envreality.data;
 
-public record EcosystemMetrics(int treeHealth, int wildlifeHealth, Condition condition) {
+public record EcosystemMetrics(int treeHealth, int wildlifeHealth, int pollutionHealth, Condition condition) {
     public static EcosystemMetrics from(RegionStats stats, boolean recovering) {
         int trees = percentage(stats.treeHealth);
         int wildlife = percentage(stats.wildlifeHealth);
+        int pollution = percentage(stats.pollutionHealth);
         Condition condition;
 
-        if (trees >= 80 && wildlife >= 80) {
+        if (trees >= 80 && wildlife >= 80 && pollution >= 80) {
             condition = Condition.HEALTHY;
         } else if (recovering) {
             condition = Condition.RECOVERING;
@@ -14,7 +15,7 @@ public record EcosystemMetrics(int treeHealth, int wildlifeHealth, Condition con
             condition = Condition.STRESSED;
         }
 
-        return new EcosystemMetrics(trees, wildlife, condition);
+        return new EcosystemMetrics(trees, wildlife, pollution, condition);
     }
 
     private static int percentage(double value) {
