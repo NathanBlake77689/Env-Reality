@@ -59,7 +59,7 @@ public final class EnvRealityPlugin extends JavaPlugin {
                 getConfig().getLong("environmental-challenges.village-detection.interval-ticks", 40L)));
         getServer().getScheduler().runTaskTimer(this, environmentalChallenges::tick,
                 environmentTicks, environmentTicks);
-        getLogger().info("Env Reality 1.7.0 enabled. Java + Geyser Bedrock clients share the same server-side plugin.");
+        getLogger().info("Env Reality 1.0.0 enabled. Java + Geyser Bedrock clients share the same server-side plugin.");
     }
 
     @Override

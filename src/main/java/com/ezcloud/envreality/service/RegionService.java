@@ -42,6 +42,7 @@ public final class RegionService {
                 case WILDLIFE_KILL -> s.wildlifeKilled++;
                 case WILDLIFE_BIRTH -> s.wildlifeBorn++;
                 case ORE_MINE -> s.oresMined++;
+                case POLLUTION_CLEANUP -> { }
             }
             switch (activity) {
                 case TREE_CUT -> s.treeHealth = adjust(s.treeHealth,

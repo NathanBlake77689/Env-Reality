@@ -1,4 +1,4 @@
-# Env Reality 1.7.0
+# Env Reality 1.0.0
 
 **Your world remembers everything.** Env Reality is a Paper server plugin that records player activity by region and persists it in SQLite.
 
@@ -61,14 +61,14 @@ mvn clean package
 
 Open the folder containing `pom.xml` in VS Code, install **Extension Pack for Java**, then run the commands in the integrated PowerShell terminal. If PowerShell cannot find Maven, install Maven and add its `bin` directory to PATH; alternatively use `mvn.cmd clean package`.
 
-The shaded plugin JAR is created at `target\\env-reality-1.7.0.jar`. The SQLite JDBC driver is bundled by Maven Shade, so users do not need to install it separately.
+The shaded plugin JAR is created at `target\\env-reality-1.0.0.jar`. The SQLite JDBC driver is bundled by Maven Shade, so users do not need to install it separately.
 
 ## Install on Paper
 
 1. Back up the server and stop it.
 2. Confirm the Paper 1.21.x server runs on Java 21.
-3. Copy `target/env-reality-1.7.0.jar` into the server's `plugins` folder.
-4. Start the server and confirm `Env Reality 1.7.0 enabled` appears in console.
+3. Copy `target/env-reality-1.0.0.jar` into the server's `plugins` folder.
+4. Start the server and confirm `Env Reality 1.0.0 enabled` appears in console.
 5. Run `/envreality help`, then test block breaking/placing, crop harvesting, and player-attributed mob kills.
 6. Configuration: `plugins/EnvReality/config.yml`; SQLite data: `plugins/EnvReality/env-reality.db`.
 

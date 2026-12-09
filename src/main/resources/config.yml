@@ -1,4 +1,4 @@
-# Env Reality 1.7.0
+# Env Reality 1.0.0
 # A region is region-size x region-size chunks.
 region-size: 8
 autosave-seconds: 60

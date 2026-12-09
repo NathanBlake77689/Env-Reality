@@ -2,7 +2,7 @@
 
 1. Back up your server and stop Paper.
 2. Ensure the server uses Java 21 and Paper 1.21.x.
-3. Copy `env-reality-1.7.0.jar` into `<server>/plugins/`.
+3. Copy `env-reality-1.0.0.jar` into `<server>/plugins/`.
 4. Start Paper and confirm the enable message in console.
 5. Test `/envreality help`, `/envreality inspect`, `/envreality missions`, `/envreality reputation`, `/envreality challenge`, and `/envreality challenge top`.
 6. Edit `plugins/EnvReality/config.yml` if needed. The SQLite database is `plugins/EnvReality/env-reality.db`.

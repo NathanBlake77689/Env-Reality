@@ -4,10 +4,11 @@ import com.ezcloud.envreality.EnvRealityPlugin;
 import com.ezcloud.envreality.data.EcosystemMetrics;
 import com.ezcloud.envreality.data.MissionProgress;
 import com.ezcloud.envreality.data.RealityDatabase;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.block.Biome;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -99,7 +100,8 @@ public final class MissionService {
             return null;
         }
         if (scope == MissionScope.BIOME) {
-            Biome biome = Registry.BIOME.get(NamespacedKey.minecraft(biomeName));
+            Biome biome = RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME)
+                    .get(NamespacedKey.minecraft(biomeName));
             if (biome == null) {
                 plugin.getLogger().warning("Skipping mission '" + id + "': unknown biome '" + biomeName + "'.");
                 return null;

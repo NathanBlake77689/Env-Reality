@@ -10,9 +10,9 @@ if errorlevel 1 (
   echo Java was not found. Install JDK 21 and add it to PATH.
   exit /b 1
 )
-echo Building Env Reality 1.7.0...
+echo Building Env Reality 1.0.0...
 mvn clean package
 if errorlevel 1 exit /b %errorlevel%
 echo.
-echo Build complete: target\env-reality-1.7.0.jar
+echo Build complete: target\env-reality-1.0.0.jar
 endlocal

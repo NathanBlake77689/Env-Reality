@@ -3,6 +3,7 @@ package com.ezcloud.envreality.service;
 import com.ezcloud.envreality.EnvRealityPlugin;
 import com.ezcloud.envreality.data.EcosystemMetrics;
 import com.ezcloud.envreality.data.RealityDatabase;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -10,6 +11,7 @@ import org.bukkit.entity.Villager;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.*;
+import java.time.Duration;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class EnvironmentalChallengeService {
@@ -66,9 +68,10 @@ public final class EnvironmentalChallengeService {
             }
             List<Issue> issues = issues(regionKey);
             EcosystemMetrics metrics = regions.ecosystemForKey(regionKey);
-            String signature = regionKey + "|" + metrics.condition().name() + "|"
-                    + (issues.isEmpty() ? "healthy"
-                    : String.join(",", issues.stream().map(Issue::id).toList()));
+            List<String> issueIds = new ArrayList<>(issues.size());
+            for (Issue issue : issues) issueIds.add(issue.id());
+            String issueState = issues.isEmpty() ? "healthy" : String.join(",", issueIds);
+            String signature = regionKey + "|" + metrics.condition().name() + "|" + issueState;
             UUID playerId = player.getUniqueId();
             if (!signature.equals(observedSignatures.put(playerId, signature))) {
                 pendingNotices.put(playerId, signature);
@@ -95,8 +98,10 @@ public final class EnvironmentalChallengeService {
         if (now - lastSent < cooldown * 1000L) return;
 
         String areaName = isHomeArea(areaKey) ? "Home area" : "Village area";
+        List<String> issueLabels = new ArrayList<>(issues.size());
+        for (Issue issue : issues) issueLabels.add(issue.label());
         String summary = issues.isEmpty() ? "Condition: healthy"
-                : "Issues: " + String.join(", ", issues.stream().map(Issue::label).toList());
+                : "Issues: " + String.join(", ", issueLabels);
         String message = plugin.getConfig().getString("environmental-challenges.notifications.message",
                         "&a{area}: &f{condition}")
                 .replace("{area}", areaName)
@@ -105,7 +110,8 @@ public final class EnvironmentalChallengeService {
             player.sendActionBar(plugin.message(message));
         }
         if (plugin.getConfig().getBoolean("environmental-challenges.notifications.title", false)) {
-            player.sendTitle(plugin.color("&2" + areaName), plugin.color(summary), 5, 50, 10);
+            player.showTitle(Title.title(plugin.message("&2" + areaName), plugin.message(summary),
+                    Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(2500), Duration.ofMillis(500))));
         }
         notices.put(player.getUniqueId(), new RealityDatabase.StoredEnvironmentNotice(signature, now));
         pendingNotices.remove(player.getUniqueId());
@@ -261,7 +267,8 @@ public final class EnvironmentalChallengeService {
             totalWeight += weight;
         }
         if (rewards.isEmpty() || !Double.isFinite(totalWeight)) return null;
-        List<Double> weights = rewards.stream().map(Reward::weight).toList();
+        List<Double> weights = new ArrayList<>(rewards.size());
+        for (Reward reward : rewards) weights.add(reward.weight());
         double selected = ThreadLocalRandom.current().nextDouble(totalWeight);
         Reward reward = rewards.get(weightedIndex(weights, selected));
         int amount = ThreadLocalRandom.current().nextInt(reward.minimum(), reward.maximum() + 1);

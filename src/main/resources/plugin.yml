@@ -1,5 +1,5 @@
 name: EnvReality
-version: 1.7.0
+version: 1.0.0
 main: com.ezcloud.envreality.EnvRealityPlugin
 api-version: '1.21'
 author: EZCloud
